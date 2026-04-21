@@ -1,0 +1,37 @@
+<section class="surclassement-section" *ngIf="result">
+    <h3>Graphe de Surclassement (ELECTRE I)</h3>
+
+    <div class="graph-description">
+        <p><strong>Regles de Surclassement:</strong></p>
+        <ul>
+            <li><strong>Concordance:</strong> C(a,b) = Somme des poids ou g_j(a) >= g_j(b)</li>
+            <li><strong>Discordance:</strong> D(a,b) = Max_j(g_j(b) - g_j(a)) / d_max</li>
+            <li><strong>Surclassement:</strong> a surclasse b si C(a,b) >= SC et D(a,b) <= SD</li>
+        </ul>
+        <p><strong>Noyau:</strong> {{ kernelActionNames.length > 0 ? kernelActionNames.join(', ') : 'Aucun' }}</p>
+        <p><strong>Relations affichees:</strong> {{ displayedEdgeCount }} / {{ totalComparisons }}</p>
+    </div>
+
+    <div class="threshold-controls">
+        <div class="control-group">
+            <label for="concordance-slider">
+                Seuil de Concordance (SC): {{ concordanceThreshold | number:'1.2-2' }}
+            </label>
+            <input id="concordance-slider" type="range" min="0" max="1" step="0.01" [(ngModel)]="concordanceThreshold"
+                (change)="updateThreshold('concordance')" class="slider" />
+            <span class="range-info">Majorite ponderee des criteres soutenant le surclassement</span>
+        </div>
+
+        <div class="control-group">
+            <label for="discordance-slider">
+                Seuil de Discordance (SD): {{ discordanceThreshold | number:'1.2-2' }}
+            </label>
+            <input id="discordance-slider" type="range" min="0" max="1" step="0.01" [(ngModel)]="discordanceThreshold"
+                (change)="updateThreshold('discordance')" class="slider" />
+            <span class="range-info">Desaccord maximal tolere sur les criteres</span>
+        </div>
+    </div>
+
+
+    <div class="graph-visualization" [innerHtml]="svgContent"></div>
+</section>

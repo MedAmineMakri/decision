@@ -1,0 +1,201 @@
+<div class="calculations-container" *ngIf="result">
+    <mat-card class="results-summary">
+        <mat-card-header>
+            <mat-card-title>Résultats du calcul ELECTRE I</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <h3>Noyau (meilleures actions)</h3>
+                    <ul class="kernel-list">
+                        <li *ngFor="let action of kernelActions" class="kernel-item">✓ {{ action }}</li>
+                    </ul>
+                </div>
+
+                <div class="summary-item" *ngIf="incomparablePairs.length > 0">
+                    <h3>Actions incomparables</h3>
+                    <ul class="incomparable-list">
+                        <li *ngFor="let pair of incomparablePairs" class="incomparable-item">⟺ {{ pair }}</li>
+                    </ul>
+                </div>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-tab-group class="calculations-tabs">
+        <!-- Tab 1: Normalized Matrix -->
+        <mat-tab>
+            <ng-template mat-tab-label>
+                <span class="tab-label">1. Matrice normalisée</span>
+            </ng-template>
+            <mat-card class="table-card">
+                <mat-card-content>
+                    <p class="table-description">
+                        Valeurs normalisées selon le sens du critère (maximiser : x_ij/max_j, minimiser : min_j/x_ij)
+                    </p>
+                    <div class="table-wrapper">
+                        <table mat-table [dataSource]="normalizedData" class="professional-table">
+                            <!-- Criterion Column -->
+                            <ng-container matColumnDef="criterion">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">Critère</th>
+                                <td mat-cell *matCellDef="let element" class="row-header">
+                                    {{ getCriterionName(element.id) }}<br>
+                                    <small class="direction-badge" [ngClass]="element.direction">
+                                        {{ element.direction }}
+                                    </small>
+                                </td>
+                            </ng-container>
+
+                            <!-- Action Columns -->
+                            <ng-container *ngFor="let action of actions" [matColumnDef]="action.id">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">{{ action.name }}</th>
+                                <td mat-cell *matCellDef="let element" class="numeric-cell">
+                                    {{ (result!.normalizedMatrix[action.id][element.id] || 0) | number:'1.4-4' }}
+                                </td>
+                            </ng-container>
+
+                            <tr mat-header-row *matHeaderRowDef="displayedColumnsNorm" class="header-row"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumnsNorm;" class="data-row"></tr>
+                        </table>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+        </mat-tab>
+
+        <!-- Tab 2: Concordance Matrix -->
+        <mat-tab>
+            <ng-template mat-tab-label>
+                <span class="tab-label">2. Matrice de concordance C(a,b)</span>
+            </ng-template>
+            <mat-card class="table-card">
+                <mat-card-content>
+                    <p class="table-description">
+                        C(a,b) = Σ w_j où a ≥ b. Les valeurs vont de 0 à 1. Plus la valeur est élevée, plus le soutien
+                        est fort.
+                    </p>
+                    <div class="table-wrapper">
+                        <table mat-table [dataSource]="concordanceData" class="professional-table">
+                            <!-- From Action Column -->
+                            <ng-container matColumnDef="from">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">De</th>
+                                <td mat-cell *matCellDef="let element" class="row-header">{{ element.name }}</td>
+                            </ng-container>
+
+                            <!-- To Action Columns -->
+                            <ng-container *ngFor="let action of actions" [matColumnDef]="action.id">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">→ {{ action.name }}</th>
+                                <td mat-cell *matCellDef="let element" class="numeric-cell concordance">
+                                    {{ (result!.concordanceMatrix[element.id][action.id] || 0) | number:'1.4-4' }}
+                                </td>
+                            </ng-container>
+
+                            <tr mat-header-row *matHeaderRowDef="displayedColumnsConcordance" class="header-row"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumnsConcordance;" class="data-row">
+                            </tr>
+                        </table>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+        </mat-tab>
+
+        <!-- Tab 3: Discordance Matrix -->
+        <mat-tab>
+            <ng-template mat-tab-label>
+                <span class="tab-label">3. Matrice de discordance D(a,b)</span>
+            </ng-template>
+            <mat-card class="table-card">
+                <mat-card-content>
+                    <p class="table-description">
+                        D(a,b) = max_j(g_j(b) - g_j(a)) / d. Les valeurs vont de 0 à 1. Plus la valeur est élevée, plus
+                        l’opposition est forte.
+                    </p>
+                    <div class="table-wrapper">
+                        <table mat-table [dataSource]="discordanceData" class="professional-table">
+                            <!-- From Action Column -->
+                            <ng-container matColumnDef="from">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">De</th>
+                                <td mat-cell *matCellDef="let element" class="row-header">{{ element.name }}</td>
+                            </ng-container>
+
+                            <!-- To Action Columns -->
+                            <ng-container *ngFor="let action of actions" [matColumnDef]="action.id">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">→ {{ action.name }}</th>
+                                <td mat-cell *matCellDef="let element" class="numeric-cell discordance">
+                                    {{ (result!.discordanceMatrix[element.id][action.id] || 0) | number:'1.4-4' }}
+                                </td>
+                            </ng-container>
+
+                            <tr mat-header-row *matHeaderRowDef="displayedColumnsDiscordance" class="header-row"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumnsDiscordance;" class="data-row">
+                            </tr>
+                        </table>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+        </mat-tab>
+
+        <!-- Tab 4: Outranking Relations -->
+        <mat-tab>
+            <ng-template mat-tab-label>
+                <span class="tab-label">4. Relations de surclassement</span>
+            </ng-template>
+            <mat-card class="table-card">
+                <mat-card-content>
+                    <p class="table-description">
+                        Relation de surclassement : a ⪰ b ⟺ C(a,b) ≥ SC et D(a,b) ≤ SD
+                    </p>
+                    <div class="threshold-info">
+                        <span class="threshold-badge">SC = {{ result!.concordanceMatrix[actions[0].id][actions[0].id]
+                            }}</span>
+                        <span class="threshold-badge">SD = {{ result!.discordanceMatrix[actions[0].id][actions[0].id]
+                            }}</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table mat-table [dataSource]="outrankingTableData" class="professional-table">
+                            <!-- From Column -->
+                            <ng-container matColumnDef="from">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">De</th>
+                                <td mat-cell *matCellDef="let element" class="row-header">{{ element.from }}</td>
+                            </ng-container>
+
+                            <!-- To Column -->
+                            <ng-container matColumnDef="to">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">À</th>
+                                <td mat-cell *matCellDef="let element" class="row-header">{{ element.to }}</td>
+                            </ng-container>
+
+                            <!-- Concordance Column -->
+                            <ng-container matColumnDef="concordance">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">C(a,b)</th>
+                                <td mat-cell *matCellDef="let element" class="numeric-cell concordance">
+                                    {{ element.concordance }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Discordance Column -->
+                            <ng-container matColumnDef="discordance">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">D(a,b)</th>
+                                <td mat-cell *matCellDef="let element" class="numeric-cell discordance">
+                                    {{ element.discordance }}
+                                </td>
+                            </ng-container>
+
+                            <!-- Result Column -->
+                            <ng-container matColumnDef="result">
+                                <th mat-header-cell *matHeaderCellDef class="header-cell">Résultat</th>
+                                <td mat-cell *matCellDef="let element" class="result-cell"
+                                    [ngClass]="element.result === '✓ Surclasse' ? 'outranks' : 'incomparable'">
+                                    {{ element.result }}
+                                </td>
+                            </ng-container>
+
+                            <tr mat-header-row *matHeaderRowDef="displayedColumnsOutranking" class="header-row"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumnsOutranking;" class="data-row">
+                            </tr>
+                        </table>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+        </mat-tab>
+    </mat-tab-group>
+</div>
